@@ -10,7 +10,9 @@ import com.pedropathing.follower.ManualDrive;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.teamcode.MainVariableConfigurations;
@@ -21,7 +23,7 @@ import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
 import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
 
-@TeleOp(name = "Pedro TeleOp", group = "MAIN")
+@TeleOp(name = "MAIN CHAMP TeleOp", group = "MAIN")
 public class drivingTestPedro extends LinearOpMode {
     private boolean fieldCentric = true;
     private boolean lastA = false;
@@ -30,10 +32,13 @@ public class drivingTestPedro extends LinearOpMode {
     private boolean lastB = false;
 
     private Follower follower;
-    private DcMotor inTake;
+    private DcMotor intake;
+    private CRServo transfer_servo;
     private DcMotor transfer;
     private DcMotor lazy_susan;
     private DcMotor shooter;
+    private Servo left;
+    private Servo right;
 
     // Camera is on the lazy susan, so turning the lazy susan turns the camera
     private VisionPortal visionPortal;
@@ -45,12 +50,14 @@ public class drivingTestPedro extends LinearOpMode {
         telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
 
         follower = Constants.create(hardwareMap);
-        inTake = hardwareMap.get(DcMotor.class, "intake");
+        intake = hardwareMap.get(DcMotor.class, "intake");
+        transfer_servo = hardwareMap.get(CRServo.class, "transfer_servo");
         transfer = hardwareMap.get(DcMotor.class, "transfer");
         lazy_susan = hardwareMap.get(DcMotor.class, "lazy_susan");
         shooter = hardwareMap.get(DcMotor.class, "shooter");
+        left = hardwareMap.get(Servo.class, "left");
+        right = hardwareMap.get(Servo.class, "right");
 
-        // Set up the camera (tryGet gives null instead of crashing if the webcam isn't in the config)
         WebcamName webcam = hardwareMap.tryGet(WebcamName.class, "Webcam 1");
         if (webcam != null) {
             aprilTagProcessor = new AprilTagProcessor.Builder()
@@ -94,21 +101,34 @@ public class drivingTestPedro extends LinearOpMode {
 
             // Intake/transfer, left trigger pulls balls in, left bumper spits them out
             if (gamepad1.left_trigger > 0.1) {
-                inTake.setPower(-1.0);
-                transfer.setPower(-1.0);
+                intake.setPower(0.45);
+                transfer_servo.setPower(1.0);
             } else if (gamepad1.left_bumper) {
-                inTake.setPower(1.0);
-                transfer.setPower(1.0);
+                intake.setPower(0.45);
+                transfer_servo.setPower(-1.0);
             } else {
-                inTake.setPower(0.0);
-                transfer.setPower(0.0);
+                intake.setPower(0.0);
+                transfer_servo.setPower(0.0);
             }
 
             // Shooter runs only while right trigger is held
             if (gamepad1.right_trigger > 0.1) {
-                shooter.setPower(-1.0);
+                shooter.setPower(1.0);
+                transfer.setPower(-1.0);
             } else {
                 shooter.setPower(0.0);
+                transfer.setPower(0.0);
+            }
+
+            if (gamepad1.x)
+            {
+                left.setPosition(0.5);
+                right.setPosition(-0.5);
+            }
+            else
+            {
+                left.setPosition(0.0);
+                right.setPosition(0.0);
             }
 
             // Toggle auto aim on B
@@ -189,6 +209,9 @@ public class drivingTestPedro extends LinearOpMode {
             telemetry.addData("Target", tagName);
             telemetry.addData("Tag Angle", tagAngle);
             telemetry.addData("Lazy Susan Power", lazySusanPower);
+            telemetry.addData("left Servo", left.getPosition());
+            telemetry.addData("right Servo", right.getPosition());
+
             telemetry.update();
         }
 
