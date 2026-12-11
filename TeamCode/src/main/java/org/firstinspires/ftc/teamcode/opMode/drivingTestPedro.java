@@ -13,6 +13,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.teamcode.MainVariableConfigurations;
@@ -31,6 +32,8 @@ public class drivingTestPedro extends LinearOpMode {
     private boolean autoAim = false;
     private boolean lastB = false;
 
+    private double position = 0.5;
+
     private Follower follower;
     private DcMotor intake;
     private CRServo transfer_servo;
@@ -45,6 +48,9 @@ public class drivingTestPedro extends LinearOpMode {
     private AprilTagProcessor aprilTagProcessor;
     private final VisionFunctions visionFunctions = new VisionFunctions();
 
+    ElapsedTime shooterTimer = new ElapsedTime();
+    boolean isSpinningUp = false;
+
     @Override
     public void runOpMode() {
         telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
@@ -57,6 +63,7 @@ public class drivingTestPedro extends LinearOpMode {
         shooter = hardwareMap.get(DcMotor.class, "shooter");
         left = hardwareMap.get(Servo.class, "left");
         right = hardwareMap.get(Servo.class, "right");
+        right.setDirection(Servo.Direction.REVERSE);
 
         WebcamName webcam = hardwareMap.tryGet(WebcamName.class, "Webcam 1");
         if (webcam != null) {
@@ -114,28 +121,52 @@ public class drivingTestPedro extends LinearOpMode {
             // Shooter runs only while right trigger is held
             if (gamepad1.right_trigger > 0.1) {
                 shooter.setPower(1.0);
-                transfer.setPower(-1.0);
+
+                // Start the timer
+                if (!isSpinningUp) {
+                    shooterTimer.reset();
+                    isSpinningUp = true;
+                }
+
+                // Only run the transfer once 1s has passed
+                if (shooterTimer.milliseconds() >= 1000) {
+                    transfer.setPower(-1.0);
+                }
             } else {
                 shooter.setPower(0.0);
                 transfer.setPower(0.0);
+                isSpinningUp = false;
             }
 
-            if (gamepad1.x)
-            {
-                left.setPosition(0.5);
-                right.setPosition(-0.5);
-            }
-            else
-            {
-                left.setPosition(0.0);
-                right.setPosition(0.0);
-            }
+//            if (gamepad1.x)
+//            {
+//                left.setPosition(0.5);
+//                right.setPosition(0.5);
+//            }
+//            else
+//            {
+//                left.setPosition(0.0);
+//                right.setPosition(0.0);
+//            }
 
             // Toggle auto aim on B
             if (gamepad1.b && !lastB) {
                 autoAim = !autoAim;
             }
             lastB = gamepad1.b;
+
+            if(gamepad1.dpad_up)
+            {
+                position += 0.05;
+                left.setPosition(position);
+                right.setPosition(position);
+            }
+            if (gamepad1.dpad_down)
+            {
+                position -= 0.05;
+                left.setPosition(position);
+                right.setPosition(position);
+            }
 
             // Look for an AprilTag
             boolean seesTag = false;
@@ -159,9 +190,9 @@ public class drivingTestPedro extends LinearOpMode {
             // Rotate lazy susan, dpad always wins over auto aim
             double lazySusanPower = 0.0;
             if (gamepad1.dpad_left) {
-                lazySusanPower = 1.0;
+                lazySusanPower = 0.85;
             } else if (gamepad1.dpad_right) {
-                lazySusanPower = -1.0;
+                lazySusanPower = -0.85;
             } else if (autoAim && seesTag && Math.abs(tagAngle) > MainVariableConfigurations.AIM_DEADBAND_DEG) {
                 // Turn faster the further the tag is from the middle
                 lazySusanPower = tagAngle * MainVariableConfigurations.AIM_KP;
