@@ -63,7 +63,7 @@ public class drivingTestPedro extends LinearOpMode {
         shooter = hardwareMap.get(DcMotor.class, "shooter");
         left = hardwareMap.get(Servo.class, "left");
         right = hardwareMap.get(Servo.class, "right");
-        right.setDirection(Servo.Direction.REVERSE);
+//        right.setDirection(Servo.Direction.REVERSE);
 
         WebcamName webcam = hardwareMap.tryGet(WebcamName.class, "Webcam 1");
         if (webcam != null) {
@@ -128,8 +128,8 @@ public class drivingTestPedro extends LinearOpMode {
                     isSpinningUp = true;
                 }
 
-                // Only run the transfer once 1s has passed
-                if (shooterTimer.milliseconds() >= 1000) {
+                // Only run the transfer once 2s has passed
+                if (shooterTimer.milliseconds() >= 2000) {
                     transfer.setPower(-1.0);
                 }
             } else {
@@ -155,18 +155,16 @@ public class drivingTestPedro extends LinearOpMode {
             }
             lastB = gamepad1.b;
 
-            if(gamepad1.dpad_up)
-            {
-                position += 0.05;
-                left.setPosition(position);
-                right.setPosition(position);
-            }
-            if (gamepad1.dpad_down)
-            {
-                position -= 0.05;
-                left.setPosition(position);
-                right.setPosition(position);
-            }
+//            if(gamepad1.dpad_up)
+//            {
+//                position += 0.05;
+//                right.setPosition(position);
+//            }
+//            if (gamepad1.dpad_down)
+//            {
+//                position -= 0.05;
+//                right.setPosition(position);
+//            }
 
             // Look for an AprilTag
             boolean seesTag = false;
@@ -190,9 +188,9 @@ public class drivingTestPedro extends LinearOpMode {
             // Rotate lazy susan, dpad always wins over auto aim
             double lazySusanPower = 0.0;
             if (gamepad1.dpad_left) {
-                lazySusanPower = 0.85;
+                lazySusanPower = 0.65;
             } else if (gamepad1.dpad_right) {
-                lazySusanPower = -0.85;
+                lazySusanPower = -0.65;
             } else if (autoAim && seesTag && Math.abs(tagAngle) > MainVariableConfigurations.AIM_DEADBAND_DEG) {
                 // Turn faster the further the tag is from the middle
                 lazySusanPower = tagAngle * MainVariableConfigurations.AIM_KP;
